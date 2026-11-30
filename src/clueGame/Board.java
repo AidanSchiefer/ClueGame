@@ -374,7 +374,7 @@ public class Board {
 		_visited.remove(startCell);
 	}
 
-	private void findAllTargets(BoardCell thisCell, int numSteps) {
+	private void findAllTargets(BoardCell thisCell, int pathLength) {
 		// Get the adjacency list from the startCell
 		Set<BoardCell> adjList = thisCell.getAdjList();
 
@@ -389,12 +389,12 @@ public class Board {
 			_visited.add(adjCell);
 
 			// If numSteps == 1 or is a room. add adjCell to targets
-			if (numSteps == 1 || adjCell.isRoom()) {
+			if (pathLength == 1 || adjCell.isRoom()) {
 				_targetCells.add(adjCell);
 			}
 			// else, call findAllTargets with adjCell, numSteps - 1
 			else {
-				findAllTargets(adjCell, numSteps - 1);
+				findAllTargets(adjCell, pathLength - 1);
 			}
 
 			// Remove adjCell from the visited list
