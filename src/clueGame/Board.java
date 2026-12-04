@@ -597,16 +597,7 @@ public class Board {
 	
 	// Method to check an accusation
 	public boolean checkAccusation(Card player, Card weapon, Card room) {
-		// Check the answers and only return true if all solution conditions are correct
-		if (_theAnswer.getPersonSolution() == player) {
-			if (_theAnswer.getWeaponSolution() == weapon) {
-				if (_theAnswer.getRoomSolution() == room) {
-					return true;
-				}
-			}
-		}
-		
-		return false;
+	    return _theAnswer.getPersonSolution() == player && _theAnswer.getWeaponSolution() == weapon && _theAnswer.getRoomSolution() == room;
 	}
 	
 	// Overloaded handleSuggestion method to start from player one
