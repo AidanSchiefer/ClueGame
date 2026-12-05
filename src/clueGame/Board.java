@@ -379,13 +379,13 @@ public class Board {
 		Set<BoardCell> adjList = thisCell.getAdjList();
 
 		// Loop through each cell in the adjacency list
-		for (BoardCell adjCell: adjList){
+		for (BoardCell adjCell: adjList) {
 			// Skip visited cells and occupied walkways; rooms can hold multiple players.
 			if (_visited.contains(adjCell) || (adjCell.getOccupied() && !adjCell.isRoom())) {
 				continue;
 			}
 
-			// Add adjCell to the visited list
+			// Add the current adjCell to the visited list
 			_visited.add(adjCell);
 
 			// If numSteps == 1 or is a room. add adjCell to targets
