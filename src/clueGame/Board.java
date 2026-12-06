@@ -32,6 +32,8 @@ public class Board {
 	private ArrayList<Player> _players;
 	// Member ArrayList to hold the deck
 	private ArrayList<Card> _deck;
+	// Player variable to track the last disprover
+	private Player _lastDisprover;
 	
 	private final Random _dice = new Random();
 	private int _currentPlayerIndex = -1;
@@ -607,6 +609,8 @@ public class Board {
 	
 	// Method to handle a suggestion
 	public Card handleSuggestion(Card player, Card weapon, Card room, int suggesterIndex) {
+		_lastDisprover = null;
+		
 		// Loop through all of the players, starting with the player after the suggester
 		for (int i = 1; i <= _players.size(); i++) {
 			// Calculate the player index
@@ -622,6 +626,8 @@ public class Board {
 			
 			// If the player returned a card that can be disputed, return that card
 			if (disputedCard != null) {
+				// Set the last disprover
+				_lastDisprover = _players.get(currentIndex);
 				return disputedCard;
 			}
 		}
@@ -701,6 +707,36 @@ public class Board {
 	    getCurrentPlayer().setLocation(target.getRow(), target.getColumn());
 	    _turnFinished = true;
 	    return true;
+	}
+	
+	// Getter method for the player who disproved the last suggestion (null if nobody did)
+	public Player getLastDisprover() {
+		return _lastDisprover;
+	}
+	
+	// Method for the current player to make a suggestion, returns the disproving card or null
+	public Card makeSuggestion(Solution suggestion) {
+		// Get the current player
+		Player suggester = getCurrentPlayer();
+		
+		// Move the suggested person into the suggester's room
+		for (Player player: _players) {
+			if (player.getName().equals(suggestion.getPersonSolution().getCardName())) {
+				player.setLocation(suggester.getRow(), suggester.getColumn());
+			}
+		}
+		
+		// Ask the other players to disprove, starting after the suggester
+		return handleSuggestion(suggestion.getPersonSolution(), suggestion.getWeaponSolution(), suggestion.getRoomSolution(), _currentPlayerIndex);
+	}
+	
+	// The human can accuse at the start of their turn before moving
+	public boolean canHumanAccuse() {
+		// Get the current player
+		Player player = getCurrentPlayer();
+		
+		// Return whether the human can accuse
+		return player instanceof HumanPlayer && (!_turnFinished || _targetCells.isEmpty());
 	}
 }
 
