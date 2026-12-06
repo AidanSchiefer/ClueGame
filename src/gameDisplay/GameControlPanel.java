@@ -25,6 +25,7 @@ public class GameControlPanel extends JPanel{
 	private JTextField _theGuessResult;
 	private JTextField _rowNum;
 	private final Runnable _redrawBoard;
+	private Runnable _accusationAction = () -> {};
 	
 	// Control Panel Constructor
 	public GameControlPanel() {
@@ -99,6 +100,9 @@ public class GameControlPanel extends JPanel{
 		
 		// Create an accusation JButton
 		JButton accusationButton = new JButton("Make Accusation");
+		
+		// Add an action listener to the button
+		accusationButton.addActionListener(event -> _accusationAction.run());
 		
 		// Add the accusation button to the panel
 		panel.add(accusationButton);
@@ -189,6 +193,11 @@ public class GameControlPanel extends JPanel{
 		_name.setText(player.getName());
 		_name.setBackground(player.getColor());
 		_rowNum.setText(Integer.toString(roll));
+	}
+	
+	// Setter method for the action to run when Make Accusation is clicked
+	public void setAccusationAction(Runnable action) {
+		_accusationAction = action;
 	}
 
 	
