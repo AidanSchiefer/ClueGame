@@ -88,7 +88,7 @@ public class GuessDialog extends JDialog{
 		
 		// Create the submit button
 		JButton submitButton = new JButton("Submit");
-		submitButton.addActionListenener(event -> submit());
+		submitButton.addActionListener(event -> submit());
 		add(submitButton);
 		
 		// Create the cancel button
