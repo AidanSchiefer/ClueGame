@@ -25,6 +25,7 @@ public class GameDrawPanel extends JPanel {
 	// Member Variables
 	private Board _board;
 	private int _rows, _columns, _width, _height;
+	private Runnable _roomEnteredAction = () -> {};
 	
 	// Constructor
 	public GameDrawPanel() {
@@ -63,6 +64,12 @@ public class GameDrawPanel extends JPanel {
 
 	    if (_board.handleClick(clicked)) {
 	        redraw();
+	        
+	        // If the human ended up in a room, they get to make a suggestion
+	        Player human = _board.getCurrentPlayer();
+	        if (_board.getCell(human.getRow(), human.getColumn()).isRoom()) {
+	        	_roomEnteredAction.run();
+	        }
 	    } else {
 	        JOptionPane.showMessageDialog(this, "Choose a highlighted destination.",
 	                "Invalid Move", JOptionPane.WARNING_MESSAGE);
@@ -152,6 +159,11 @@ public class GameDrawPanel extends JPanel {
 	// Method to redraw the board
 	public void redraw() {
 		repaint();
+	}
+	
+	// Setter for the action to run when the human moves into a room
+	public void setRoomEnteredAction(Runnable action) {
+		_roomEnteredAction = action;
 	}
 	
 	// Main method for basic testing
