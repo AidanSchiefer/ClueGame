@@ -154,6 +154,7 @@ public class GameGUI extends JPanel{
 	        Board board = Board.getInstance();
 	        board.setConfigFiles("ClueBoardLayout.csv", "ClueSetup.txt");
 	        board.initialize();
+	        board.deal();
 
 	        Player human = board.getPlayers().get(0);
 	        GameDrawPanel boardDraw = new GameDrawPanel();
