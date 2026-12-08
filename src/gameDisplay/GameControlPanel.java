@@ -26,6 +26,7 @@ public class GameControlPanel extends JPanel{
 	private JTextField _rowNum;
 	private final Runnable _redrawBoard;
 	private Runnable _accusationAction = () -> {};
+	private Runnable _turnStartedAction = () -> {};
 	
 	// Control Panel Constructor
 	public GameControlPanel() {
@@ -174,8 +175,17 @@ public class GameControlPanel extends JPanel{
 	public void showCurrentTurn() {
 	    Board board = Board.getInstance();
 	    setTurn(board.getCurrentPlayer(), board.getCurrentRoll());
-	    setGuessResult(board.getTargets().isEmpty() ? "No legal moves. Click Next." : "");
+	    setGuess("");
+
+	    boolean noMoves = board.getTargets().isEmpty() && board.getAccusationResult() == null;
+	    setGuessResult(noMoves ? "No legal moves. Click Next." : "");
+
 	    _redrawBoard.run();
+	    _turnStartedAction.run();
+	}
+
+	public void setTurnStartedAction(Runnable action) {
+	    _turnStartedAction = action;
 	}
 	
 	// Setter method to set the guess field for the GUI
@@ -192,7 +202,7 @@ public class GameControlPanel extends JPanel{
 	public void setTurn(Player player, int roll) {
 		_name.setText(player.getName());
 		_name.setBackground(player.getColor());
-		_rowNum.setText(Integer.toString(roll));
+		_rowNum.setText(roll == 0 ? "" : Integer.toString(roll));
 	}
 	
 	// Setter method for the action to run when Make Accusation is clicked

@@ -65,8 +65,11 @@ public class SuggestionAccusationTest {
 		Card personCard = findPersonCard(suggested.getName());
 		assertNotNull(personCard, "No person card matches the player name " + suggested.getName());
 		
-		// Make a suggestion
-		board.makeSuggestion(new Solution(findCard(CardType.ROOM, 0), personCard, findCard(CardType.WEAPON, 0)));
+		// Put the suggester in the room named on the suggestion card.
+		Card roomCard = findCard(CardType.ROOM, 0);
+		BoardCell room = board.getRoom('K').getCenterCell();
+		suggester.setLocation(room.getRow(), room.getColumn());
+		board.makeSuggestion(new Solution(roomCard, personCard, findCard(CardType.WEAPON, 0)));
 		
 		// Test that the suggested player is now with the suggester
 		assertEquals(suggester.getRow(), suggested.getRow());

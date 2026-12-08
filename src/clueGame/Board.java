@@ -42,6 +42,14 @@ public class Board {
 
 	// variable and methods used for singleton pattern
 	private static Board theInstance = new Board();
+	
+	private final Set<Player> _movedBySuggestion = new HashSet<>();
+	private final Map<ComputerPlayer, Solution> _pendingAccusations = new HashMap<>();
+	private SuggestionResult _suggestionResult;
+	private AccusationResult _accusationResult;
+
+	public record SuggestionResult(Solution guess, Card card, Player disprover) {}
+	public record AccusationResult(Solution guess, boolean correct) {}
 
 	// constructor is private to ensure only one can be created
 	private Board() {
@@ -332,6 +340,13 @@ public class Board {
 	 * initialize the board (since we are using singleton pattern)
 	 */
 	public void initialize() {
+		
+		_movedBySuggestion.clear();
+		_pendingAccusations.clear();
+		_suggestionResult = null;
+		_accusationResult = null;
+		_lastDisprover = null;
+		_theAnswer = null;
 		
 		_currentPlayerIndex = -1;
 		_currentRoll = 0;
@@ -650,7 +665,7 @@ public class Board {
 	}
 
 	public boolean nextTurn() {
-	    if (_currentPlayerIndex < 0 || !_turnFinished) {
+	    if (_currentPlayerIndex < 0 || !_turnFinished || _accusationResult != null) {
 	        return false;
 	    }
 
@@ -661,10 +676,28 @@ public class Board {
 
 	private void beginTurn() {
 	    Player player = getCurrentPlayer();
-	    _currentRoll = _dice.nextInt(6) + 1;
-	    calcTargets(getCell(player.getRow(), player.getColumn()), _currentRoll);
-
+	    _suggestionResult = null;
 	    _turnFinished = true;
+
+	    // Try an undisproved guess from the computer's previous turn before moving.
+	    if (player instanceof ComputerPlayer computer) {
+	        Solution accusation = _pendingAccusations.remove(computer);
+	        if (accusation != null) {
+	            _currentRoll = 0;
+	            makeAccusation(accusation);
+	            return;
+	        }
+	    }
+
+	    _currentRoll = _dice.nextInt(6) + 1;
+	    BoardCell start = getCell(player.getRow(), player.getColumn());
+	    calcTargets(start, _currentRoll);
+
+	    // A player moved by a suggestion can stay on their next turn.
+	    if (_movedBySuggestion.remove(player)) {
+	        _targetCells.add(start);
+	    }
+
 	    if (_targetCells.isEmpty()) {
 	        return;
 	    }
@@ -672,6 +705,9 @@ public class Board {
 	    if (player instanceof ComputerPlayer computer) {
 	        BoardCell target = computer.selectTarget(_targetCells);
 	        computer.setLocation(target.getRow(), target.getColumn());
+	        if (target.isRoom() && _theAnswer != null) {
+	            makeSuggestion(computer.createSuggestion());
+	        }
 	    } else {
 	        _turnFinished = false;
 	    }
@@ -714,29 +750,63 @@ public class Board {
 		return _lastDisprover;
 	}
 	
-	// Method for the current player to make a suggestion, returns the disproving card or null
 	public Card makeSuggestion(Solution suggestion) {
-		// Get the current player
-		Player suggester = getCurrentPlayer();
-		
-		// Move the suggested person into the suggester's room
-		for (Player player: _players) {
-			if (player.getName().equals(suggestion.getPersonSolution().getCardName())) {
-				player.setLocation(suggester.getRow(), suggester.getColumn());
-			}
-		}
-		
-		// Ask the other players to disprove, starting after the suggester
-		return handleSuggestion(suggestion.getPersonSolution(), suggestion.getWeaponSolution(), suggestion.getRoomSolution(), _currentPlayerIndex);
+	    Player suggester = getCurrentPlayer();
+	    Card person = suggestion.getPersonSolution();
+	    Card room = suggestion.getRoomSolution();
+	    Card weapon = suggestion.getWeaponSolution();
+
+	    BoardCell destination = _roomMap.values().stream()
+	            .filter(candidate -> candidate.getName().equals(room.getCardName()))
+	            .findFirst().orElseThrow().getCenterCell();
+
+	    for (Player player : _players) {
+	        if (player.getName().equals(person.getCardName())) {
+	            if (getCell(player.getRow(), player.getColumn()) != destination) {
+	                player.setLocation(destination.getRow(), destination.getColumn());
+	                if (player != suggester) {
+	                    _movedBySuggestion.add(player);
+	                }
+	            }
+	            break;
+	        }
+	    }
+
+	    Card disprovingCard = handleSuggestion(person, weapon, room, _currentPlayerIndex);
+	    _suggestionResult = new SuggestionResult(suggestion, disprovingCard, _lastDisprover);
+
+	    if (suggester instanceof ComputerPlayer computer) {
+	        if (disprovingCard != null) {
+	            computer.updateSeen(disprovingCard);
+	        } else if (!computer.getHand().contains(room)
+	                && !computer.getHand().contains(person)
+	                && !computer.getHand().contains(weapon)) {
+	            _pendingAccusations.put(computer, suggestion);
+	        }
+	    }
+
+	    return disprovingCard;
 	}
-	
-	// The human can accuse at the start of their turn before moving
+
+	public SuggestionResult getSuggestionResult() {
+	    return _suggestionResult;
+	}
+
+	public AccusationResult getAccusationResult() {
+	    return _accusationResult;
+	}
+
+	public void makeAccusation(Solution guess) {
+	    boolean correct = checkAccusation(
+	            guess.getPersonSolution(), guess.getWeaponSolution(), guess.getRoomSolution());
+	    _accusationResult = new AccusationResult(guess, correct);
+	    _turnFinished = true;
+	    _targetCells.clear();
+	}
+
 	public boolean canHumanAccuse() {
-		// Get the current player
-		Player player = getCurrentPlayer();
-		
-		// Return whether the human can accuse
-		return player instanceof HumanPlayer && (!_turnFinished || _targetCells.isEmpty());
+	    return _accusationResult == null && getCurrentPlayer() instanceof HumanPlayer
+	            && (!_turnFinished || _targetCells.isEmpty());
 	}
 }
 

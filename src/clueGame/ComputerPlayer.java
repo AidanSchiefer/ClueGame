@@ -64,8 +64,8 @@ public class ComputerPlayer extends Player{
 
 		// Find the corresponding room card
 		for (Card card: cardDeck) {
-			if (roomName.equals(card.getCardName())) {
-				roomCard = card;
+			if (card.getCardType() == CardType.ROOM && roomName.equals(card.getCardName())) {
+			    roomCard = card;
 			}
 		}
 
@@ -100,16 +100,10 @@ public class ComputerPlayer extends Player{
 		Card weaponCard = weaponCards.get(randWeaponIndex);
 		Card playerCard = playerCards.get(randPlayerIndex);
 
-		// Create the solution object
-		Solution suggestion = new Solution(roomCard, playerCard, weaponCard);
-
-		// Add room card, player card, and weapon card to the seen list
+		// Remember the room for target selection. Only a card someone shows
+		// can rule out a guessed person or weapon.
 		_seenCards.add(roomCard);
-		_seenCards.add(playerCard);
-		_seenCards.add(weaponCard);
-
-		// Return the suggestion
-		return suggestion;
+		return new Solution(roomCard, playerCard, weaponCard);
 	}
 
 	// Method to select a target
